@@ -49,9 +49,15 @@ export default async function handler(req, res) {
 
     if (!r.ok) {
       const status = r.status;
-      return res.status(status === 429 ? 429 : 502).json({
-        error: status === 429 ? "Limit doldu, bir az sonra yenidən cəhd et." : "AI xətası, yenidən cəhd et.",
-      });
+      let detail = "";
+      try {
+        const j = await r.json();
+        detail = j?.error?.message || "";
+      } catch (e) {}
+      if (status === 429) {
+        return res.status(429).json({ error: "Limit doldu, bir az sonra yenidən cəhd et." });
+      }
+      return res.status(502).json({ error: `AI xətası (${status}): ${detail}`.slice(0, 300) });
     }
 
     const data = await r.json();
