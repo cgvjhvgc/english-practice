@@ -10,13 +10,13 @@
   :root {
     --bg: #eef3f1; --card: #ffffff; --ink: #1d2b27; --muted: #6b7c76;
     --me: #1f6f5c; --me-ink: #ffffff; --bot: #e3ece8; --fix: #fff4d6; --fix-line: #e0b83a;
-    --line: #d5e0db;
+    --line: #d5e0db; --live: #c0392b;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #121a17; --card: #19231f; --ink: #e6efeb; --muted: #8fa39b;
       --me: #2e9a80; --me-ink: #06130f; --bot: #243230; --fix: #3a3216; --fix-line: #b8962c;
-      --line: #2b3a35;
+      --line: #2b3a35; --live: #e0604f;
     }
   }
   * { box-sizing: border-box; }
@@ -25,10 +25,7 @@
     font-family: "Nunito", system-ui, sans-serif; background: var(--bg); color: var(--ink);
     display: flex; justify-content: center;
   }
-  .app {
-    width: 100%; max-width: 640px; height: 100%; display: flex; flex-direction: column;
-    background: var(--card);
-  }
+  .app { width: 100%; max-width: 640px; height: 100%; display: flex; flex-direction: column; background: var(--card); }
   header {
     padding: 14px 18px; border-bottom: 1px solid var(--line);
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -36,30 +33,30 @@
   header h1 { font-size: 1.1rem; margin: 0; font-weight: 800; }
   header small { color: var(--muted); display: block; font-weight: 600; font-size: .78rem; }
   button { font-family: inherit; cursor: pointer; }
-  .ghost {
-    background: none; border: 1px solid var(--line); color: var(--ink);
-    border-radius: 10px; padding: 7px 12px; font-weight: 600;
-  }
+  .ghost { background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 7px 12px; font-weight: 600; }
   #log { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
   .msg { max-width: 85%; padding: 10px 14px; border-radius: 16px; line-height: 1.5; white-space: pre-wrap; }
   .bot { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 4px; }
   .me { align-self: flex-end; background: var(--me); color: var(--me-ink); border-bottom-right-radius: 4px; }
-  .fix {
-    background: var(--fix); border-left: 4px solid var(--fix-line);
-    padding: 8px 10px; border-radius: 8px; margin-bottom: 8px;
-  }
-  .err { align-self: center; color: #b3402f; font-weight: 600; font-size: .9rem; }
+  .fix { background: var(--fix); border-left: 4px solid var(--fix-line); padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; }
+  .err { align-self: center; color: #b3402f; font-weight: 600; font-size: .9rem; text-align: center; }
   .typing { color: var(--muted); font-style: italic; }
-  form { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); }
-  input {
-    flex: 1; font: inherit; padding: 11px 14px; border-radius: 12px;
-    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+
+  .voicebar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); }
+  .voice {
+    background: var(--me); color: var(--me-ink); border: 0; border-radius: 999px;
+    padding: 12px 20px; font-weight: 800; font-size: 1rem; white-space: nowrap;
   }
+  .voice.on { background: var(--live); color: #fff; }
+  .voice.on.listening { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(192,57,43,.5); } 50% { box-shadow: 0 0 0 10px rgba(192,57,43,0); } }
+  @media (prefers-reduced-motion: reduce) { .voice.on.listening { animation: none; } }
+  #status { color: var(--muted); font-weight: 600; font-size: .9rem; }
+
+  form { display: flex; gap: 8px; padding: 0 14px 12px; }
+  input { flex: 1; font: inherit; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
   input:focus-visible, button:focus-visible { outline: 3px solid var(--me); outline-offset: 2px; }
-  .send {
-    background: var(--me); color: var(--me-ink); border: 0; border-radius: 12px;
-    padding: 0 20px; font-weight: 800;
-  }
+  .send { background: var(--me); color: var(--me-ink); border: 0; border-radius: 12px; padding: 0 20px; font-weight: 800; }
   .send:disabled { opacity: .5; cursor: default; }
 </style>
 </head>
@@ -70,8 +67,12 @@
     <button class="ghost" id="reset" type="button">Yenidən başla</button>
   </header>
   <div id="log" aria-live="polite"></div>
+  <div class="voicebar">
+    <button class="voice" id="voiceBtn" type="button">🎤 Səsli söhbət</button>
+    <span id="status"></span>
+  </div>
   <form id="form">
-    <input id="input" autocomplete="off" placeholder="Type in English..." aria-label="Mesajın">
+    <input id="input" autocomplete="off" placeholder="Və ya yaz: type in English..." aria-label="Mesajın">
     <button class="send" id="send" type="submit">Göndər</button>
   </form>
 </div>
@@ -81,13 +82,24 @@ const log = document.getElementById("log");
 const form = document.getElementById("form");
 const input = document.getElementById("input");
 const sendBtn = document.getElementById("send");
+const voiceBtn = document.getElementById("voiceBtn");
+const statusEl = document.getElementById("status");
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const synth = window.speechSynthesis;
+
 let messages = [];
+let voiceOn = false;
+let busy = false;
+let speaking = false;
+let rec = null;
+
+function setStatus(t) { statusEl.textContent = t || ""; }
 
 function addMsg(role, text) {
   const div = document.createElement("div");
   div.className = "msg " + (role === "user" ? "me" : "bot");
   if (role === "assistant") {
-    // Düzəliş hissəsini (✏️ ... 💡 ...) ayrıca rəngli blokda göstər
     const m = text.match(/^(✏️[\s\S]*?💡[^\n]*)\n*([\s\S]*)$/);
     if (m) {
       const fix = document.createElement("div");
@@ -106,10 +118,119 @@ function addMsg(role, text) {
   return div;
 }
 
+function showError(msg) {
+  const d = document.createElement("div");
+  d.className = "err";
+  d.textContent = msg;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+/* ---------- Səsləndirmə ---------- */
+function pickVoice() {
+  const voices = synth.getVoices().filter(v => v.lang.startsWith("en"));
+  return voices.find(v => /Google US English|Samantha|Aria|Jenny|Natural/i.test(v.name)) || voices[0] || null;
+}
+
+function speakableText(text) {
+  return text
+    .replace(/✏️\s*Correct:/i, "Better way to say it:")
+    .replace(/💡\s*Why:/i, "")
+    .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "");
+}
+
+function speak(text) {
+  return new Promise((resolve) => {
+    if (!synth) return resolve();
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(speakableText(text));
+    u.lang = "en-US";
+    u.rate = 0.95;
+    const v = pickVoice();
+    if (v) u.voice = v;
+    u.onend = u.onerror = () => resolve();
+    synth.speak(u);
+  });
+}
+
+/* ---------- Dinləmə ---------- */
+function listen() {
+  if (!voiceOn || busy || speaking) return;
+  let finalText = "";
+  rec = new SR();
+  rec.lang = "en-US";
+  rec.interimResults = true;
+  rec.continuous = false;
+
+  rec.onstart = () => {
+    setStatus("Dinləyirəm... danış");
+    voiceBtn.classList.add("listening");
+  };
+  rec.onresult = (e) => {
+    let t = "";
+    for (const r of e.results) t += r[0].transcript;
+    finalText = t;
+    input.value = t;
+  };
+  rec.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      stopVoice();
+      showError("Mikrofona icazə verilməyib. Brauzerin ünvan xanasındakı kilid işarəsindən mikrofonu icazə et.");
+    }
+  };
+  rec.onend = () => {
+    voiceBtn.classList.remove("listening");
+    if (!voiceOn) return;
+    const text = finalText.trim();
+    input.value = "";
+    if (text) sendText(text);
+    else setTimeout(listen, 300);
+  };
+  try { rec.start(); } catch (e) { setTimeout(listen, 500); }
+}
+
+async function afterReply(text) {
+  if (!voiceOn) return;
+  speaking = true;
+  setStatus("Danışır...");
+  await speak(text);
+  speaking = false;
+  listen();
+}
+
+function startVoice() {
+  if (!SR) {
+    showError("Bu brauzer səs tanımanı dəstəkləmir. Chrome, Edge və ya Safari istifadə et.");
+    return;
+  }
+  voiceOn = true;
+  voiceBtn.textContent = "⏹ Dayandır";
+  voiceBtn.classList.add("on");
+  const last = messages[messages.length - 1];
+  if (!busy && last && last.role === "assistant") afterReply(last.text);
+  else setStatus("Hazırlanır...");
+}
+
+function stopVoice() {
+  voiceOn = false;
+  speaking = false;
+  if (rec) { try { rec.abort(); } catch (e) {} }
+  if (synth) synth.cancel();
+  voiceBtn.textContent = "🎤 Səsli söhbət";
+  voiceBtn.classList.remove("on", "listening");
+  setStatus("");
+}
+
+voiceBtn.addEventListener("click", () => (voiceOn ? stopVoice() : startVoice()));
+
+/* ---------- Söhbət ---------- */
 async function ask() {
+  busy = true;
   sendBtn.disabled = true;
+  if (voiceOn) setStatus("Düşünür...");
   const wait = addMsg("assistant", "...");
   wait.classList.add("typing");
+  let reply = null;
   try {
     const r = await fetch("/api/chat", {
       method: "POST",
@@ -121,18 +242,26 @@ async function ask() {
     if (!r.ok || !data.text) throw new Error(data.error || "Xəta baş verdi");
     messages.push({ role: "assistant", text: data.text });
     addMsg("assistant", data.text);
+    reply = data.text;
   } catch (e) {
     wait.remove();
-    const d = document.createElement("div");
-    d.className = "err";
-    d.textContent = e.message;
-    log.appendChild(d);
+    showError(e.message);
   }
+  busy = false;
   sendBtn.disabled = false;
-  input.focus();
+  if (reply) afterReply(reply);
+  else if (voiceOn) { setStatus("Xəta oldu, yenidən dinləyirəm..."); setTimeout(listen, 1500); }
+  else input.focus();
+}
+
+function sendText(text) {
+  messages.push({ role: "user", text });
+  addMsg("user", text);
+  ask();
 }
 
 function start() {
+  if (synth) synth.cancel();
   log.innerHTML = "";
   messages = [{ role: "user", text: "Hi! Let's start." }];
   ask();
@@ -141,13 +270,13 @@ function start() {
 form.addEventListener("submit", (e) => {
   e.preventDefault();
   const text = input.value.trim();
-  if (!text || sendBtn.disabled) return;
+  if (!text || busy) return;
   input.value = "";
-  messages.push({ role: "user", text });
-  addMsg("user", text);
-  ask();
+  if (rec) { try { rec.abort(); } catch (e) {} }
+  sendText(text);
 });
-document.getElementById("reset").addEventListener("click", start);
+
+document.getElementById("reset").addEventListener("click", () => { stopVoice(); start(); });
 start();
 </script>
 </body>
