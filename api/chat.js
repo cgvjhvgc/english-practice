@@ -1,4 +1,3 @@
-// Vercel serverless function. API açarı burada gizli qalır (GEMINI_API_KEY).
 const SYSTEM_PROMPT = `You are a friendly English conversation partner for an intermediate learner whose first language is Azerbaijani.
 Rules:
 - Have a natural conversation about everyday topics. Ask ONE question at a time.
@@ -28,7 +27,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "messages is required" });
     }
 
-    // Sui-istifadənin qarşısını almaq üçün son 20 mesajı və hər mesajın 1000 simvolunu saxlayırıq
     const contents = messages.slice(-20).map((m) => ({
       role: m.role === "assistant" ? "model" : "user",
       parts: [{ text: String(m.text || "").slice(0, 1000) }],
