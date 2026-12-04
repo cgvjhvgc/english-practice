@@ -10,7 +10,7 @@ Rules:
 - If the learner writes in Azerbaijani, gently answer in simple English and encourage them to try in English.
 - Start the very first message by greeting and asking an easy question.`;
 
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-3.5-flash-lite";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
